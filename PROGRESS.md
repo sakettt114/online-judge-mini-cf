@@ -1,0 +1,52 @@
+# Mini Codeforces progress
+
+## Phase 1 — Core backend foundations
+
+**Step 1 — Project initialization. In progress as of 2026-12-11.**
+
+### Completed and verified
+
+- Read chatgpt.md in full and inspected the project directory. (completed)
+- Verified the project-local Git root and the mini-codeforces module with chi declared in go.mod. (completed)
+- Verified that Go, Git, curl, and the Postman launcher are available. (completed)
+
+#### Phase 1, Step 1 — Project initialization
+
+- Run git init in online_judge_thing and verify that git rev-parse --show-toplevel reports the project directory. (completed)
+- Run go mod init mini-codeforces, or use the GitHub repository path if you already know it. Verify that go.mod records the chosen module path. (completed)
+- Add chi with go get github.com/go-chi/chi/v5. (completed)
+- Create cmd/api/main.go with package main and func main(). (completed)
+- Create a chi router and register GET /health to return 200 OK with the body ok. (completed)
+- Start the server on 127.0.0.1:8080 and log any startup error. (completed)
+- Format with gofmt -w cmd/api/main.go and start the server with go run ./cmd/api. (completed)
+- Review the implementation together before starting the problem endpoints. (completed)
+- Define a small Problem struct and seed a few example problems in memory. (completed)
+- Implement GET /api/v1/problems to list the seeded problems as JSON. (completed)
+- Implement GET /api/v1/problems/{id} to return a matching problem as JSON or 404 Not Found for an unknown ID. (completed)
+- Review the implementation and record the in-process HTTP check results in PROGRESS.md. (completed)
+
+#### Phase 1, Step 2 — API fundamentals
+
+- Encode the problem list and detail responses as JSON with Content-Type: application/json. (completed)
+- Read {id} with chi.URLParam and return 400 Bad Request for a non-integer ID or 404 Not Found for an unknown integer ID. (completed)
+
+### Concepts introduced
+
+- Go modules and packages, executable entry points under `cmd/`, and the purpose of `internal/`.
+- How `net/http` serves requests and chi routes a request to a handler by method and path.
+
+### Files changed and checks
+
+- Created `PROGRESS.md`. The API compiles and `cmd/api/main.go` passes the formatting check.
+- Created `TODO.md` to track individual tasks.
+
+### Decisions and open issues
+
+- Use `cmd/api/main.go` for the first executable. Keep the project layout incremental.
+- Start with a local `GET /health` liveness endpoint.
+- Reviewed the health, list, and detail handlers. In-process HTTP checks verified response bodies, content types, and status codes for health, unknown route, list, known ID, unknown ID, and malformed ID.
+- Postman results for the current routes still need confirmation before closing Step 1.
+
+### Next steps
+
+Confirm the remaining Postman checks, then continue with API fundamentals. [TODO.md](TODO.md) lists the remaining tasks for both steps.
