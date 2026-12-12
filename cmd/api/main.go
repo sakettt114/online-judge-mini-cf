@@ -17,6 +17,14 @@ type Problem struct {
 var problems = []Problem{
 	{ID: 1, Title: "Sum Two Numbers"},
 	{ID: 2, Title: "Find the Maximum"},
+	{ID: 3, Title: "Count Vowels"},
+	{ID: 4, Title: "Reverse a String"},
+	{ID: 5, Title: "Prime Check"},
+	{ID: 6, Title: "Binary Search"},
+	{ID: 7, Title: "Sort an Array"},
+	{ID: 8, Title: "Fibonacci Number"},
+	{ID: 9, Title: "Two Sum"},
+	{ID: 10, Title: "Longest Subsequence"},
 }
 
 func main() {
@@ -30,11 +38,28 @@ func main() {
 
 	router.Get("/api/v1/problems", func(w http.ResponseWriter, r *http.Request) {
 
+		results := problems
+
+		limitString := r.URL.Query().Get("limit")
+
+		if limitString != "" {
+
+			limit, err := strconv.Atoi(limitString)
+
+			if err != nil || limit < 1 {
+				http.Error(w, "Invalid Limit", http.StatusBadRequest)
+				return
+			}
+
+			limit = min(limit, len(problems))
+			results = problems[:limit]
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 
 		encoder := json.NewEncoder(w)
 
-		if err := encoder.Encode(problems); err != nil {
+		if err := encoder.Encode(results); err != nil {
 			log.Printf("encode problems :%v", err)
 		}
 

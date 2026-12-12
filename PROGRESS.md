@@ -2,7 +2,7 @@
 
 ## Phase 1 — Core backend foundations
 
-**Step 1 — Project initialization. In progress as of 2026-12-11.**
+**Current step as of 2026-12-12. Step 2 — API fundamentals.**
 
 ### Completed and verified
 
@@ -24,11 +24,13 @@
 - Implement GET /api/v1/problems to list the seeded problems as JSON. (completed)
 - Implement GET /api/v1/problems/{id} to return a matching problem as JSON or 404 Not Found for an unknown ID. (completed)
 - Review the implementation and record the in-process HTTP check results in PROGRESS.md. (completed)
+- Close Step 1 based on those checks and your confirmation on 2026-12-12. (completed)
 
 #### Phase 1, Step 2 — API fundamentals
 
 - Encode the problem list and detail responses as JSON with Content-Type: application/json. (completed)
 - Read {id} with chi.URLParam and return 400 Bad Request for a non-integer ID or 404 Not Found for an unknown integer ID. (completed)
+- Read and validate `limit` on `GET /api/v1/problems`. Confirmed that no limit returns all 10 problems, `limit=1` returns one, and `abc`, `0`, and `-1` return `400 Bad Request`. (completed)
 
 ### Concepts introduced
 
@@ -45,8 +47,7 @@
 - Use `cmd/api/main.go` for the first executable. Keep the project layout incremental.
 - Start with a local `GET /health` liveness endpoint.
 - Reviewed the health, list, and detail handlers. In-process HTTP checks verified response bodies, content types, and status codes for health, unknown route, list, known ID, unknown ID, and malformed ID.
-- Postman results for the current routes still need confirmation before closing Step 1.
 
 ### Next steps
 
-Confirm the remaining Postman checks, then continue with API fundamentals. [TODO.md](TODO.md) lists the remaining tasks for both steps.
+Practice decoding and validating a JSON request body. [TODO.md](TODO.md) lists the remaining Step 2 tasks.
