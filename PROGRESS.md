@@ -35,6 +35,8 @@
 
 - Use a consistent JSON error format for the problem endpoints. Six in-process checks verified the status, JSON content type, and error body. (completed)
 
+- Register request-logging middleware. In-process checks verified one log line per request and the expected responses for health, problem listing, and an unknown route. (completed)
+
 ### Concepts introduced
 
 - Go modules and packages, executable entry points under `cmd/`, and the purpose of `internal/`.
@@ -53,4 +55,4 @@
 
 ### Next steps
 
-Add request-logging middleware. [TODO.md](TODO.md) lists the remaining Step 2 tasks.
+Add automated HTTP handler tests. [TODO.md](TODO.md) lists the remaining Step 2 tasks.

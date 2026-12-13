@@ -1,0 +1,5 @@
+# Local editor settings
+/.vscode/
+
+# Local project specification and mentoring notes
+/chatgpt.md
