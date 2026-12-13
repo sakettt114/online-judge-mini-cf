@@ -31,6 +31,9 @@
 - Encode the problem list and detail responses as JSON with Content-Type: application/json. (completed)
 - Read {id} with chi.URLParam and return 400 Bad Request for a non-integer ID or 404 Not Found for an unknown integer ID. (completed)
 - Read and validate `limit` on `GET /api/v1/problems`. Confirmed that no limit returns all 10 problems, `limit=1` returns one, and `abc`, `0`, and `-1` return `400 Bad Request`. (completed)
+- Decode and validate the body of `POST /api/v1/problems/validate`. In-process HTTP checks verified a JSON echo for valid input and `400 Bad Request` for missing titles, blank titles, malformed JSON, trailing text, and a second JSON object. (completed)
+
+- Use a consistent JSON error format for the problem endpoints. Six in-process checks verified the status, JSON content type, and error body. (completed)
 
 ### Concepts introduced
 
@@ -50,4 +53,4 @@
 
 ### Next steps
 
-Practice decoding and validating a JSON request body. [TODO.md](TODO.md) lists the remaining Step 2 tasks.
+Add request-logging middleware. [TODO.md](TODO.md) lists the remaining Step 2 tasks.

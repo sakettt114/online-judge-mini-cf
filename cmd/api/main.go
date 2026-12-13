@@ -2,9 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -27,6 +29,22 @@ var problems = []Problem{
 	{ID: 10, Title: "Longest Subsequence"},
 }
 
+type validateProblemRequest struct {
+	Title string `json:"title"`
+}
+
+func writeJSONError(w http.ResponseWriter, status int, message string) {
+
+	w.Header().Set("Content-Type", "application/json")
+
+	w.WriteHeader(status)
+
+	if err := json.NewEncoder(w).Encode(map[string]string{"error": message}); err != nil {
+		log.Printf("could not write JSON error %v", err)
+	}
+
+}
+
 func main() {
 
 	router := chi.NewRouter()
@@ -34,6 +52,43 @@ func main() {
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 
 		w.Write([]byte("ok"))
+	})
+
+	router.Post("/api/v1/problems/validate", func(w http.ResponseWriter, r *http.Request) {
+
+		var input validateProblemRequest
+
+		// if err := json.NewDecoder(r.Body).Decode(&input); err!=nil {
+		// 	http.Error(w, "invalid JSON Body" , http.StatusBadRequest)
+		// 	return
+		// }
+
+		decoder := json.NewDecoder(r.Body)
+
+		if err := decoder.Decode(&input); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON body")
+			return
+		}
+
+		var extra any
+
+		if err := decoder.Decode(&extra); err != io.EOF {
+			writeJSONError(w, http.StatusBadRequest, "body must contain exactly one JSON object")
+			return
+		}
+
+		if strings.TrimSpace(input.Title) == "" {
+			// http.Error(w, "Title is Required" , http.StatusBadRequest)
+			writeJSONError(w, http.StatusBadRequest, "Title is Required")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if err := json.NewEncoder(w).Encode(input); err != nil {
+			log.Printf("could not send validation response: %v", err)
+		}
+
 	})
 
 	router.Get("/api/v1/problems", func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +102,7 @@ func main() {
 			limit, err := strconv.Atoi(limitString)
 
 			if err != nil || limit < 1 {
-				http.Error(w, "Invalid Limit", http.StatusBadRequest)
+				writeJSONError(w, http.StatusBadRequest, "invalid limit")
 				return
 			}
 
@@ -72,7 +127,7 @@ func main() {
 		id, err := strconv.Atoi(idString)
 
 		if err != nil {
-			http.Error(w, "invalid problem id", http.StatusBadRequest)
+			writeJSONError(w, http.StatusBadRequest, "invalid id")
 			return
 		}
 
@@ -85,7 +140,7 @@ func main() {
 			}
 		}
 
-		http.NotFound(w, r)
+		writeJSONError(w, http.StatusNotFound, "problem not found")
 	})
 
 	if err := http.ListenAndServe("127.0.0.1:8080", router); err != nil {
