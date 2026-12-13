@@ -54,7 +54,7 @@ func logRequest(next http.Handler) http.Handler {
 
 }
 
-func main() {
+func newRouter() http.Handler {
 
 	router := chi.NewRouter()
 	router.Use(logRequest)
@@ -153,8 +153,12 @@ func main() {
 		writeJSONError(w, http.StatusNotFound, "problem not found")
 	})
 
-	if err := http.ListenAndServe("127.0.0.1:8080", router); err != nil {
+	return router
+}
+
+func main() {
+
+	if err := http.ListenAndServe("127.0.0.1:8080", newRouter()); err != nil {
 		log.Fatal(err)
 	}
-
 }
