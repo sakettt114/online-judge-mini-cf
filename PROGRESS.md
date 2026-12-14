@@ -57,4 +57,9 @@
 
 ### Next steps
 
-Learn how pgx and connection pooling connect the Go API to PostgreSQL. [TODO.md](TODO.md) lists the Step 3 tasks.
+Resume with the Bash commands that supply connection settings to `cmd/dbcheck`. Verify the app-role connection before wiring the pool into the API. [TODO.md](TODO.md) lists the Step 3 tasks.
+
+### Phase 1, Step 3 — PostgreSQL integration
+
+- Started the local PostgreSQL 16 instance and ran `SELECT 1;` successfully in `psql`, as confirmed on 2026-12-15. (completed)
+- Added `cmd/dbcheck`, a standalone program that creates a `pgxpool` and calls `Ping` with a five-second timeout. The program builds. A successful database connection from Go is still pending verification.
