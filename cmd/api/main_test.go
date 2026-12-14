@@ -43,3 +43,24 @@ func TestProblemNotFound(t *testing.T) {
 	}
 
 }
+
+func TestInvalidLimit(t *testing.T) {
+
+	request := httptest.NewRequest("GET", "/api/v1/problems?limit=ab", nil)
+	response := httptest.NewRecorder()
+	newRouter().ServeHTTP(response, request)
+
+	if response.Code != http.StatusBadRequest {
+		t.Errorf("Expected 400, got %d", response.Code)
+	}
+
+	var body map[string]string
+
+	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	if body["error"] != "invalid limit" {
+		t.Errorf("error = %q, invalid limit", body["error"])
+	}
+}

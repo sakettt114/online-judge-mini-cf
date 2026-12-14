@@ -2,7 +2,9 @@
 
 Open tasks only. See [PROGRESS.md](PROGRESS.md) for completed work.
 
-## Phase 1, Step 2 — API fundamentals
+## Phase 1, Step 3 — PostgreSQL integration
 
-- [ ] Add initial handler tests with `net/http/httptest` for successful responses, invalid input, and missing problems.
-- [ ] Run `go test ./...`, review the handlers together, and record the Step 2 results in `PROGRESS.md`.
+- [ ] Learn how pgx and connection pooling let the Go API talk to PostgreSQL.
+- [ ] Configure a local PostgreSQL instance and verify a connection.
+- [ ] Learn how migrations track schema changes and write the initial migration.
+- [ ] Connect the Go API to PostgreSQL and verify basic database operations.

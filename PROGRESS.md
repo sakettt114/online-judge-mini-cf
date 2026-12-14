@@ -2,7 +2,7 @@
 
 ## Phase 1 — Core backend foundations
 
-**Current step as of 2026-12-12. Step 2 — API fundamentals.**
+**Current step as of 2026-12-14. Step 3 — PostgreSQL integration.**
 
 ### Completed and verified
 
@@ -36,6 +36,8 @@
 - Use a consistent JSON error format for the problem endpoints. Six in-process checks verified the status, JSON content type, and error body. (completed)
 
 - Register request-logging middleware. In-process checks verified one log line per request and the expected responses for health, problem listing, and an unknown route. (completed)
+- Test the health response, missing problem, and invalid limit with `net/http/httptest`. All three tests passed with status and body assertions. (completed)
+- Review the handler behavior and run `go test ./...` to close Step 2. (completed)
 
 ### Concepts introduced
 
@@ -55,4 +57,4 @@
 
 ### Next steps
 
-Add automated HTTP handler tests. [TODO.md](TODO.md) lists the remaining Step 2 tasks.
+Learn how pgx and connection pooling connect the Go API to PostgreSQL. [TODO.md](TODO.md) lists the Step 3 tasks.
