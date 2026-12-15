@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/jackc/pgx/v5"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,7 +13,7 @@ func TestHealth(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/health", nil)
 	response := httptest.NewRecorder()
-	newRouter().ServeHTTP(response, request)
+	newRouter(nil).ServeHTTP(response, request)
 
 	if response.Code != http.StatusOK {
 		t.Errorf("Expected 200, got %d", response.Code)
@@ -24,9 +26,13 @@ func TestHealth(t *testing.T) {
 
 func TestProblemNotFound(t *testing.T) {
 
+	lookupProblem := func(_ context.Context, _ int) (Problem, error) {
+		return Problem{}, pgx.ErrNoRows
+	}
+
 	request := httptest.NewRequest("GET", "/api/v1/problems/99", nil)
 	response := httptest.NewRecorder()
-	newRouter().ServeHTTP(response, request)
+	newRouter(lookupProblem).ServeHTTP(response, request)
 
 	if response.Code != http.StatusNotFound {
 		t.Errorf("Expected 404, got %d", response.Code)
@@ -48,7 +54,7 @@ func TestInvalidLimit(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/api/v1/problems?limit=ab", nil)
 	response := httptest.NewRecorder()
-	newRouter().ServeHTTP(response, request)
+	newRouter(nil).ServeHTTP(response, request)
 
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("Expected 400, got %d", response.Code)

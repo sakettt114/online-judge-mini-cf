@@ -1,19 +1,25 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Problem struct {
-	ID    int    `json:"id"`
-	Title string `json:"title"`
+	ID         int    `json:"id"`
+	Title      string `json:"title"`
+	Difficulty string `json:"difficulty"`
 }
 
 var problems = []Problem{
@@ -54,7 +60,16 @@ func logRequest(next http.Handler) http.Handler {
 
 }
 
-func newRouter() http.Handler {
+func findProblemByID(ctx context.Context, pool *pgxpool.Pool, id int) (Problem, error) {
+
+	var problem Problem
+
+	err := pool.QueryRow(ctx, "SELECT id, title , difficulty FROM problems WHERE id = $1", id).Scan(&problem.ID, &problem.Title, &problem.Difficulty)
+
+	return problem, err
+}
+
+func newRouter(lookupProblem func(context.Context, int) (Problem, error)) http.Handler {
 
 	router := chi.NewRouter()
 	router.Use(logRequest)
@@ -141,16 +156,25 @@ func newRouter() http.Handler {
 			return
 		}
 
-		for _, problem := range problems {
+		problem, err := lookupProblem(r.Context(), id)
 
-			if problem.ID == id {
-				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(problem) //here error handling is not needed as we are using things we can fs encode
-				return
-			}
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeJSONError(w, http.StatusNotFound, "problem not found")
+			return
 		}
 
-		writeJSONError(w, http.StatusNotFound, "problem not found")
+		if err != nil {
+			log.Printf("could not look up problem %d: %v", id, err)
+			writeJSONError(w, http.StatusInternalServerError, "could not load problem")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if err := json.NewEncoder(w).Encode(problem); err != nil {
+			log.Printf("Couldn't write problem %d : %v", id, err)
+		}
+
 	})
 
 	return router
@@ -158,7 +182,29 @@ func newRouter() http.Handler {
 
 func main() {
 
-	if err := http.ListenAndServe("127.0.0.1:8080", newRouter()); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		log.Println("Could not set up Db pool :", err)
+		return
+	}
+
+	defer pool.Close()
+
+	if err := pool.Ping(ctx); err != nil {
+		log.Printf("Coudln't connect to PostgreSQL:%v", err)
+		return
+	}
+
+	log.Println("Connected to PostgreSQL")
+
+	lookupProblem := func(ctx context.Context, id int) (Problem, error) {
+		return findProblemByID(ctx, pool, id)
+	}
+
+	if err := http.ListenAndServe("127.0.0.1:8080", newRouter(lookupProblem)); err != nil {
 		log.Fatal(err)
 	}
 }

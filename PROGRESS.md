@@ -57,9 +57,14 @@
 
 ### Next steps
 
-Resume with the Bash commands that supply connection settings to `cmd/dbcheck`. Verify the app-role connection before wiring the pool into the API. [TODO.md](TODO.md) lists the Step 3 tasks.
+Use the API's PostgreSQL pool to fetch a problem in the detail handler. [TODO.md](TODO.md) tracks the remaining Step 3 work.
 
 ### Phase 1, Step 3 — PostgreSQL integration
 
 - Started the local PostgreSQL 16 instance and ran `SELECT 1;` successfully in `psql`, as confirmed on 2026-12-15. (completed)
-- Added `cmd/dbcheck`, a standalone program that creates a `pgxpool` and calls `Ping` with a five-second timeout. The program builds. A successful database connection from Go is still pending verification.
+- Used `pgxpool` to connect to the local `mini_codeforces` database as `mini_cf_app`. The user confirmed that `cmd/dbcheck` successfully pinged PostgreSQL and returned `1` from `SELECT 1`. (completed)
+- Wrote and reviewed the first migration pair for the `problems` table with `id`, `title`, and `difficulty`. (completed)
+- Applied migration `000001` to the local `mini_codeforces` database. The terminal reported `1/u create_problems`. (completed)
+- Verified the migrated `problems` table in `psql` and inserted and read back the sample problem, as confirmed by the user. (completed)
+- Used `QueryRow` with a `$1` parameter and `Scan` in `cmd/dbcheck`. The user confirmed that Go read the sample title and difficulty from PostgreSQL. (completed)
+- Created one PostgreSQL pool at API startup. The user confirmed that the startup `Ping` succeeded and the API ran. `go test ./...` passed. (completed)

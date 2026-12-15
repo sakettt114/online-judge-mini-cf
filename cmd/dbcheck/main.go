@@ -27,4 +27,15 @@ func main() {
 	}
 	fmt.Println("Connected to PostgreSQL")
 
+	var title,difficulty string;
+	problemID := 1
+
+	err = pool.QueryRow(ctx, "SELECT title,difficulty FROM problems WHERE id = $1" , problemID,).Scan(&title,&difficulty)
+
+	if err!= nil{
+		fmt.Println("Could not read Problem :",err)
+		return
+	}
+	
+	fmt.Println(title,difficulty)
 }
