@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Problem struct {
@@ -69,10 +71,94 @@ func findProblemByID(ctx context.Context, pool *pgxpool.Pool, id int) (Problem, 
 	return problem, err
 }
 
-func newRouter(lookupProblem func(context.Context, int) (Problem, error)) http.Handler {
+type registerRequest struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+func validateEmail(email string) bool {
+	addr, err := mail.ParseAddress(email)
+	return err == nil && addr.Address == email
+}
+
+func createUser(ctx context.Context, pool *pgxpool.Pool, username, email, passwordHash string) (int, error) {
+
+	const query = `
+	INSERT INTO users (username, email, password_hash)
+	VALUES ($1, $2, $3)
+	RETURNING id
+	`
+
+	var id int
+	err := pool.QueryRow(ctx, query, username, email, passwordHash).Scan(&id)
+
+	return id, err
+}
+
+func newRouter(lookupProblem func(context.Context, int) (Problem, error),
+	insertUser func(context.Context, string, string, string) (int, error)) http.Handler {
 
 	router := chi.NewRouter()
 	router.Use(logRequest)
+
+	router.Post("/api/v1/auth/register", func(w http.ResponseWriter, r *http.Request) {
+
+		var request registerRequest
+
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid register Request")
+			return
+		}
+
+		if strings.TrimSpace(request.Username) == "" {
+			writeJSONError(w, http.StatusBadRequest, "username is required")
+			return
+		}
+
+		if !validateEmail(request.Email) {
+			writeJSONError(w, http.StatusBadRequest, "give a valid Email")
+			return
+		}
+
+		if request.Password == "" {
+			writeJSONError(w, http.StatusBadRequest, "password is required")
+			return
+		}
+
+		if len(request.Password) > 72 {
+			writeJSONError(w, http.StatusBadRequest, "password must be at most 72 bytes")
+			return
+		}
+
+		hash, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
+
+		if err != nil {
+			log.Printf("could not hash registration password: %v", err)
+			writeJSONError(w, http.StatusInternalServerError, "could not register user")
+			return
+		}
+
+		id, err := insertUser(r.Context(), request.Username, request.Email, string(hash))
+
+		if err != nil {
+			log.Printf("could not insert user: %v", err)
+			writeJSONError(w, http.StatusInternalServerError, "could not register user")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		w.WriteHeader(http.StatusCreated)
+
+		if err := json.NewEncoder(w).Encode(map[string]int{"id": id}); err != nil {
+			log.Printf("could not send registration response: %v", err)
+		}
+	})
+
+	// router.Post("/api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
+
+	// })
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 
@@ -204,7 +290,11 @@ func main() {
 		return findProblemByID(ctx, pool, id)
 	}
 
-	if err := http.ListenAndServe("127.0.0.1:8080", newRouter(lookupProblem)); err != nil {
+	insertUser := func(ctx context.Context, username, email, passwordHash string) (int, error) {
+		return createUser(ctx, pool, username, email, passwordHash)
+	}
+
+	if err := http.ListenAndServe("127.0.0.1:8080", newRouter(lookupProblem, insertUser)); err != nil {
 		log.Fatal(err)
 	}
 }

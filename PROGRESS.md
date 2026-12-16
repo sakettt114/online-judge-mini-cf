@@ -2,7 +2,7 @@
 
 ## Phase 1 — Core backend foundations
 
-**Current step as of 2026-12-14. Step 3 — PostgreSQL integration.**
+**Current step as of 2026-12-15. Step 4 — Users and authentication.**
 
 ### Completed and verified
 
@@ -57,7 +57,7 @@
 
 ### Next steps
 
-Use the API's PostgreSQL pool to fetch a problem in the detail handler. [TODO.md](TODO.md) tracks the remaining Step 3 work.
+Start login by looking up a registered user and comparing the submitted password with the stored bcrypt hash. [TODO.md](TODO.md) tracks Step 4.
 
 ### Phase 1, Step 3 — PostgreSQL integration
 
@@ -68,3 +68,11 @@ Use the API's PostgreSQL pool to fetch a problem in the detail handler. [TODO.md
 - Verified the migrated `problems` table in `psql` and inserted and read back the sample problem, as confirmed by the user. (completed)
 - Used `QueryRow` with a `$1` parameter and `Scan` in `cmd/dbcheck`. The user confirmed that Go read the sample title and difficulty from PostgreSQL. (completed)
 - Created one PostgreSQL pool at API startup. The user confirmed that the startup `Ping` succeeded and the API ran. `go test ./...` passed. (completed)
+- Connected the problem detail handler to PostgreSQL. The user confirmed that a known ID returns the stored problem and an unknown ID returns `404`. The automated tests still pass. (completed)
+- Closed Step 3 after verifying the migration, connection pool, and database-backed detail endpoint. (completed)
+
+### Phase 1, Step 4 — Users and authentication
+
+- Created the `users` migration with unique usernames and emails and a required `password_hash` column. The user confirmed that the migration and table inspection worked on 2026-12-16. (completed)
+- Added JSON decoding to `POST /api/v1/auth/register`. The user confirmed that a valid JSON body reaches the temporary `204 No Content` response in Postman.
+- Implemented registration with field validation, bcrypt hashing, and a PostgreSQL insert that returns the new user ID. The user confirmed the Postman and PostgreSQL checks, including preservation of spaces in usernames. `go test ./...` passed. (completed)
