@@ -57,7 +57,7 @@
 
 ### Next steps
 
-Start login by looking up a registered user and comparing the submitted password with the stored bcrypt hash. [TODO.md](TODO.md) tracks Step 4.
+Issue an expiring JWT after a successful password check. [TODO.md](TODO.md) tracks Step 4.
 
 ### Phase 1, Step 3 — PostgreSQL integration
 
@@ -76,3 +76,5 @@ Start login by looking up a registered user and comparing the submitted password
 - Created the `users` migration with unique usernames and emails and a required `password_hash` column. The user confirmed that the migration and table inspection worked on 2026-12-16. (completed)
 - Added JSON decoding to `POST /api/v1/auth/register`. The user confirmed that a valid JSON body reaches the temporary `204 No Content` response in Postman.
 - Implemented registration with field validation, bcrypt hashing, and a PostgreSQL insert that returns the new user ID. The user confirmed the Postman and PostgreSQL checks, including preservation of spaces in usernames. `go test ./...` passed. (completed)
+- Implemented login with the API's shared PostgreSQL pool and bcrypt password verification. Temporary handler tests with a fake lookup verified success and error responses. Commit `fab62a4` includes these changes and trailing JSON rejection for login and registration. The user confirmed in Postman that both new users could register and log in against PostgreSQL, a wrong password and an unknown username returned 401, and trailing JSON returned 400. Credential verification is complete.
+- Switched `GET /api/v1/problems` to PostgreSQL and kept the optional `limit` parameter. The user confirmed the list, valid limit, and invalid limit in Postman. `go test ./...` passed. (completed)
