@@ -71,6 +71,15 @@ func findProblemByID(ctx context.Context, pool *pgxpool.Pool, id int) (Problem, 
 	return problem, err
 }
 
+func findUserByUsername(ctx context.Context, pool *pgxpool.Pool, username string) (int, string, error) {
+	var id int
+	var passwordHash string
+
+	err := pool.QueryRow(ctx, "SELECT id, password_hash FROM users WHERE username = $1", username).Scan(&id, &passwordHash)
+
+	return id, passwordHash, err
+}
+
 type registerRequest struct {
 	Username string `json:"username"`
 	Email    string `json:"email"`
@@ -96,8 +105,11 @@ func createUser(ctx context.Context, pool *pgxpool.Pool, username, email, passwo
 	return id, err
 }
 
-func newRouter(lookupProblem func(context.Context, int) (Problem, error),
-	insertUser func(context.Context, string, string, string) (int, error)) http.Handler {
+func newRouter(
+	lookupProblem func(context.Context, int) (Problem, error),
+	insertUser func(context.Context, string, string, string) (int, error),
+	lookupUser func(context.Context, string) (int, string, error),
+) http.Handler {
 
 	router := chi.NewRouter()
 	router.Use(logRequest)
@@ -106,8 +118,16 @@ func newRouter(lookupProblem func(context.Context, int) (Problem, error),
 
 		var request registerRequest
 
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid register Request")
+		decoder := json.NewDecoder(r.Body)
+
+		if err := decoder.Decode(&request); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON body")
+			return
+		}
+
+		var extra any
+		if err := decoder.Decode(&extra); err != io.EOF {
+			writeJSONError(w, http.StatusBadRequest, "body must contain exactly one JSON object")
 			return
 		}
 
@@ -156,9 +176,43 @@ func newRouter(lookupProblem func(context.Context, int) (Problem, error),
 		}
 	})
 
-	// router.Post("/api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
+	router.Post("/api/v1/auth/login", func(w http.ResponseWriter, r *http.Request) {
 
-	// })
+		var request registerRequest
+		
+		decoder := json.NewDecoder(r.Body)
+
+		if err := decoder.Decode(&request); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON body")
+			return
+		}
+
+		var extra any
+		if err := decoder.Decode(&extra); err != io.EOF {
+			writeJSONError(w, http.StatusBadRequest, "body must contain exactly one JSON object")
+			return
+		}
+
+		_, password_hash, err := lookupUser(r.Context(), request.Username)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeJSONError(w, http.StatusUnauthorized, "invalid username or password")
+			return
+		}
+
+		if err != nil {
+			log.Printf("could not look up user: %v", err)
+			writeJSONError(w, http.StatusInternalServerError, "could not log in")
+			return
+		}
+
+		if err := bcrypt.CompareHashAndPassword([]byte(password_hash), []byte(request.Password)); err != nil {
+			writeJSONError(w, http.StatusUnauthorized, "invalid username or password")
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	})
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 
@@ -290,11 +344,15 @@ func main() {
 		return findProblemByID(ctx, pool, id)
 	}
 
+	lookupUser := func(ctx context.Context, username string) (int, string, error) {
+		return findUserByUsername(ctx, pool, username)
+	}
+
 	insertUser := func(ctx context.Context, username, email, passwordHash string) (int, error) {
 		return createUser(ctx, pool, username, email, passwordHash)
 	}
 
-	if err := http.ListenAndServe("127.0.0.1:8080", newRouter(lookupProblem, insertUser)); err != nil {
+	if err := http.ListenAndServe("127.0.0.1:8080", newRouter(lookupProblem, insertUser, lookupUser)); err != nil {
 		log.Fatal(err)
 	}
 }

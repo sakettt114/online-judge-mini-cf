@@ -13,7 +13,7 @@ func TestHealth(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/health", nil)
 	response := httptest.NewRecorder()
-	newRouter(nil, nil).ServeHTTP(response, request)
+	newRouter(nil, nil,nil).ServeHTTP(response, request)
 
 	if response.Code != http.StatusOK {
 		t.Errorf("Expected 200, got %d", response.Code)
@@ -32,7 +32,7 @@ func TestProblemNotFound(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/api/v1/problems/99", nil)
 	response := httptest.NewRecorder()
-	newRouter(lookupProblem, nil).ServeHTTP(response, request)
+	newRouter(lookupProblem, nil,nil).ServeHTTP(response, request)
 
 	if response.Code != http.StatusNotFound {
 		t.Errorf("Expected 404, got %d", response.Code)
@@ -54,7 +54,7 @@ func TestInvalidLimit(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/api/v1/problems?limit=ab", nil)
 	response := httptest.NewRecorder()
-	newRouter(nil, nil).ServeHTTP(response, request)
+	newRouter(nil, nil,nil).ServeHTTP(response, request)
 
 	if response.Code != http.StatusBadRequest {
 		t.Errorf("Expected 400, got %d", response.Code)
